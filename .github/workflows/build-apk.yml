@@ -65,27 +65,46 @@ jobs:
           open(p, 'w').write(txt)
           "
 
-      - name: Preparar icono sin bordes negros para Android
+      - name: Preparar icono adaptativo Android sin esquinas negras
         run: |
           sudo apt-get update
           sudo apt-get install -y librsvg2-bin python3-pil
           mkdir -p assets
-          python3 -c "
-          import os
-          from PIL import Image
-          if os.path.exists('icon.png'):
-              im = Image.open('icon.png').convert('RGBA')
+          cat << 'EOF' > make_icons.py
+          import glob
+          from PIL import Image, ImageDraw
+
+          candidates = glob.glob('icon.*') + glob.glob('Icon.*')
+          img_path = next((c for c in candidates if c.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))), None)
+
+          if img_path:
+              im = Image.open(img_path).convert('RGBA')
               w, h = im.size
-              m = int(w * 0.045)
-              im = im.crop((m, m, w - m, h - m)).resize((1024, 1024), Image.LANCZOS)
-              im.save('assets/icon-only.png')
-              bg = Image.new('RGBA', (1024, 1024), (246, 220, 227, 255))
+              m = int(min(w, h) * 0.035)
+              cropped = im.crop((m, m, w - m, h - m)).resize((1024, 1024), Image.LANCZOS)
+
+              mask = Image.new('L', (1024, 1024), 0)
+              draw = ImageDraw.Draw(mask)
+              draw.rounded_rectangle((0, 0, 1024, 1024), radius=215, fill=255)
+              cropped.putalpha(mask)
+
+              cropped.resize((512, 512), Image.LANCZOS).save('www/icon.png')
+              cropped.save('assets/icon-only.png')
+
+              fg = Image.new('RGBA', (1024, 1024), (245, 214, 222, 0))
+              inner = cropped.resize((720, 720), Image.LANCZOS)
+              fg.paste(inner, (152, 152), inner)
+              fg.save('assets/icon-foreground.png')
+
+              bg = Image.new('RGBA', (1024, 1024), (245, 214, 222, 255))
               bg.save('assets/icon-background.png')
-          "
+          EOF
+          python3 make_icons.py
           if [ ! -f assets/icon-only.png ] && [ -f icon.svg ]; then
               rsvg-convert -w 1024 -h 1024 icon.svg -o assets/icon-only.png
+              cp assets/icon-only.png assets/icon-foreground.png
           fi
-          npx capacitor-assets generate --android --iconBackgroundColor '#F6DCE3' --splashBackgroundColor '#FAF6EE'
+          npx capacitor-assets generate --android --iconBackgroundColor '#F5D6DE' --splashBackgroundColor '#FAF6EE'
 
       - name: Puente nativo para alternar Pantalla Fija / Normal
         run: |
@@ -133,5 +152,5 @@ jobs:
         run: |
           gh release create "v1.0.${{ github.run_number }}" Beatrice.apk \
             --title "Beatrice v1.0.${{ github.run_number }}" \
-            --notes "Nueva interfaz moderna, icono nuevo, importación múltiple, Drive/Dropbox sin app, arrastrar para ordenar, pulsación larga con PDF y modo setlist limpio." \
+            --notes "Icono adaptativo Android corregido sin bordes negros, interfaz moderna y modo setlist limpio." \
             --latest
