@@ -34,6 +34,10 @@ jobs:
           cp icon.svg www/icon.svg
           [ -f manifest.json ] && cp manifest.json www/manifest.json || true
           [ -f sw.js ] && cp sw.js www/sw.js || true
+          [ -f splash.png ] && cp splash.png www/splash.png || true
+          [ -f splash.jpg ] && cp splash.jpg www/splash.jpg || true
+          [ -f splash.jpeg ] && cp splash.jpeg www/splash.jpg || true
+          [ -f splash.webp ] && cp splash.webp www/splash.webp || true
           curl -sL https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js -o www/pdf.min.js
           curl -sL https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js -o www/pdf.worker.min.js
           sed -i 's|https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js|./pdf.min.js|g' www/index.html
@@ -87,5 +91,5 @@ jobs:
         run: |
           gh release create "v1.0.${{ github.run_number }}" Beatrice.apk \
             --title "Beatrice v1.0.${{ github.run_number }}" \
-            --notes "Descarga directa de Beatrice para Android (con icono 3D, PDFs offline y pantalla siempre activa)." \
+            --notes "Descarga directa de Beatrice para Android (con pantalla de bienvenida, icono 3D, PDFs offline y pantalla siempre activa)." \
             --latest
