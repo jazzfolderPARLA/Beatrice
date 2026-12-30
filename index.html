@@ -1,1 +1,1511 @@
-<link rel="manifest" href="./manifest.json" />
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#059669" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Beatrice · Mis Partituras y Setlists</title>
+
+  <!-- Conexión directa con manifest e icono -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+
+  <!-- Tipografías elegantes y legibles -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- PDF.js para renderizar PDFs sin modificarlos -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    :root {
+      --bg-cream: #FAF8F5;
+      --bg-blush: #FDF2F5;
+      --card-bg: #FFFFFF;
+      --border-soft: #EFE8E4;
+      --emerald: #059669;
+      --emerald-dark: #065F46;
+      --emerald-light: #D1FAE5;
+      --rose-soft: #F9E2E8;
+      --rose-accent: #BE185D;
+      --text-main: #2D2624;
+      --text-muted: #7C706B;
+      --shadow-soft: 0 6px 20px rgba(6, 78, 59, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(180deg, var(--bg-cream) 0%, var(--bg-blush) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+
+    h1, h2, h3, .serif {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      margin: 0;
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(250, 248, 245, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      box-shadow: 0 3px 10px rgba(6, 78, 59, 0.14);
+    }
+
+    .brand-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--emerald-dark);
+      letter-spacing: 0.3px;
+    }
+
+    .wake-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--emerald-light);
+      color: var(--emerald-dark);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .wake-pill.inactive {
+      background: #F3EFEA;
+      color: var(--text-muted);
+    }
+
+    /* Contenedor principal */
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 18px 16px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Controles y botones */
+    .top-actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 180px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--border-soft);
+      background: var(--card-bg);
+      font-family: inherit;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--emerald);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 16px;
+      padding: 12px 18px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, #10B981, #059669);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+    }
+    .btn-soft {
+      background: var(--rose-soft);
+      color: var(--rose-accent);
+    }
+    .btn-outline {
+      background: var(--card-bg);
+      border: 1px solid var(--border-soft);
+      color: var(--text-main);
+    }
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      border-radius: 12px;
+    }
+
+    /* Tarjetas */
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-info {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .card-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-sub {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-type {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 8px;
+      background: var(--bg-blush);
+      color: var(--rose-accent);
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: #FFFDFB;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state h3 {
+      font-size: 1.5rem;
+      color: var(--emerald-dark);
+      margin-bottom: 6px;
+    }
+
+    /* Navegación inferior para Android */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 70px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 40;
+    }
+
+    .nav-item {
+      border: none;
+      background: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 6px 20px;
+      border-radius: 16px;
+    }
+    .nav-item.active {
+      color: var(--emerald-dark);
+      background: var(--emerald-light);
+    }
+
+    /* Modales */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 38, 36, 0.45);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--card-bg);
+      border-radius: 24px;
+      width: 100%;
+      max-width: 440px;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.15);
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .modal h3 {
+      font-size: 1.55rem;
+      color: var(--emerald-dark);
+      margin-bottom: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: var(--text-muted);
+    }
+    .form-control {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+      font-family: inherit;
+      font-size: 0.95rem;
+      background: #FFFDFB;
+    }
+
+    .cloud-box {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .cloud-btn {
+      flex: 1;
+      padding: 9px;
+      font-size: 0.8rem;
+      border-radius: 12px;
+      border: 1px dashed #D5C8C3;
+      background: #FAF7F5;
+      color: var(--text-muted);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* VISOR / EDITOR DE PARTITURAS */
+    #editorView {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-cream);
+      z-index: 80;
+      display: none;
+      flex-direction: column;
+    }
+    #editorView.active { display: flex; }
+    #editorView.night-mode {
+      background: #1C1917;
+      color: #F5F5F4;
+    }
+
+    .editor-top {
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.95);
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .night-mode .editor-top {
+      background: #292524;
+      border-color: #44403C;
+    }
+
+    .editor-meta {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+    }
+    .editor-meta h3 {
+      font-size: 1.15rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .editor-meta span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .sheet-scroll {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 12px;
+      position: relative;
+    }
+
+    .sheet-wrapper {
+      position: relative;
+      background: #FFFFFF;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+      border-radius: 8px;
+      overflow: hidden;
+      max-width: 100%;
+    }
+
+    #baseCanvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    #drawCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+    }
+
+    #overlayLayer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .pasted-snippet {
+      position: absolute;
+      border: 1.5px dashed rgba(5, 150, 105, 0.6);
+      border-radius: 4px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      cursor: move;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    .pasted-snippet img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      border-radius: 3px;
+    }
+
+    .text-note {
+      position: absolute;
+      background: rgba(255, 251, 235, 0.92);
+      border: 1px solid #FDE68A;
+      color: #065F46;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 4px 8px;
+      border-radius: 8px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.08);
+      cursor: move;
+      pointer-events: auto;
+      touch-action: none;
+      max-width: 220px;
+      word-wrap: break-word;
+    }
+
+    .item-del-btn {
+      position: absolute;
+      top: -10px;
+      right: -10px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #E11D48;
+      color: white;
+      border: 2px solid white;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .editor-drawing .pasted-snippet,
+    .editor-drawing .text-note {
+      pointer-events: none;
+    }
+
+    .editor-bottom {
+      background: rgba(255, 255, 255, 0.96);
+      border-top: 1px solid var(--border-soft);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .night-mode .editor-bottom {
+      background: #292524;
+      border-color: #44403C;
+    }
+
+    .tool-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .tool-btn {
+      border: 1px solid var(--border-soft);
+      background: #FFFDFB;
+      color: var(--text-main);
+      padding: 7px 11px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .tool-btn.active {
+      background: var(--emerald);
+      color: #fff;
+      border-color: var(--emerald);
+    }
+
+    .color-dots {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .color-dots.visible { display: flex; }
+    .color-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px #D6CCC7;
+      cursor: pointer;
+    }
+    .color-dot.selected {
+      box-shadow: 0 0 0 2.5px var(--emerald);
+      transform: scale(1.1);
+    }
+
+    .stage-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px dashed var(--border-soft);
+    }
+
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #065F46;
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      z-index: 200;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="brand">
+      <img src="./icon.svg" alt="Beatrice" class="brand-icon" />
+      <span class="brand-title serif">Beatrice</span>
+    </div>
+    <div id="wakeBadge" class="wake-pill inactive">🌙 Pantalla normal</div>
+  </header>
+
+  <main class="container">
+    <!-- VISTA 1: CANCIONES -->
+    <section id="songsView" class="view active">
+      <div class="top-actions">
+        <input type="text" id="songSearch" class="search-input" placeholder="Buscar canción o autor..." />
+        <button class="btn btn-primary" onclick="openAddSongModal()">+ Nueva Canción</button>
+      </div>
+      <div id="songsList" class="card-list"></div>
+    </section>
+
+    <!-- VISTA 2: SETLISTS -->
+    <section id="setlistsView" class="view">
+      <div class="top-actions">
+        <h2 style="flex:1; font-size:1.7rem; color:var(--emerald-dark);">Mis Setlists</h2>
+        <button class="btn btn-primary" onclick="openAddSetlistModal()">+ Nuevo Setlist</button>
+      </div>
+      <div id="setlistsList" class="card-list"></div>
+    </section>
+
+    <!-- VISTA 3: DETALLE DE SETLIST -->
+    <section id="setlistDetailView" class="view">
+      <div class="top-actions" style="align-items:center;">
+        <button class="btn btn-outline btn-sm" onclick="switchTab('setlists')">← Volver</button>
+        <h2 id="setlistDetailTitle" style="flex:1; font-size:1.6rem; color:var(--emerald-dark);"></h2>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-soft" style="flex:1;" onclick="openPickSongsModal()">+ Añadir canciones</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="startSetlistStage()">▶ Modo Escenario</button>
+      </div>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0;">Usa las flechas ▲ ▼ para ordenar tu repertorio:</p>
+      <div id="setlistSongsContainer" class="card-list"></div>
+    </section>
+  </main>
+
+  <!-- Navegación Inferior -->
+  <nav class="bottom-nav">
+    <button id="navSongs" class="nav-item active" onclick="switchTab('songs')">
+      <span>🎵</span>
+      <span>Canciones</span>
+    </button>
+    <button id="navSetlists" class="nav-item" onclick="switchTab('setlists')">
+      <span>📋</span>
+      <span>Setlists</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: AÑADIR / EDITAR CANCIÓN -->
+  <div id="songModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="songModalTitle">Añadir Canción</h3>
+      <div class="form-group">
+        <label>Nombre de la canción *</label>
+        <input type="text" id="songTitleInput" class="form-control" placeholder="Ej. La Vie en Rose" />
+      </div>
+      <div class="form-group">
+        <label>Autor o Grupo</label>
+        <input type="text" id="songAuthorInput" class="form-control" placeholder="Ej. Édith Piaf" />
+      </div>
+      <div class="form-group" id="fileGroup">
+        <label>Partitura o Letra (PDF o Foto) *</label>
+        <input type="file" id="songFileInput" class="form-control" accept="application/pdf,image/*" />
+        <div class="cloud-box">
+          <button type="button" class="cloud-btn" onclick="cloudInfo('Google Drive')">☁️ Google Drive</button>
+          <button type="button" class="cloud-btn" onclick="cloudInfo('Dropbox')">📦 Dropbox</button>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:18px;">
+        <button class="btn btn-outline" onclick="closeModal('songModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveSong()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVO SETLIST -->
+  <div id="setlistModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Nuevo Setlist</h3>
+      <div class="form-group">
+        <label>Nombre del Setlist *</label>
+        <input type="text" id="setlistNameInput" class="form-control" placeholder="Ej. Concierto Acústico Mayo" />
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:18px;">
+        <button class="btn btn-outline" onclick="closeModal('setlistModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveSetlist()">Crear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ELEGIR CANCIONES PARA SETLIST -->
+  <div id="pickSongsModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Añadir al Setlist</h3>
+      <div id="pickSongsList" class="card-list" style="margin-bottom:14px;"></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="btn btn-primary" onclick="closeModal('pickSongsModal')">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISOR / EDITOR DE PARTITURAS -->
+  <div id="editorView">
+    <div class="editor-top">
+      <button class="btn btn-outline btn-sm" onclick="closeEditor()">✕ Salir</button>
+      <div class="editor-meta">
+        <h3 id="edTitle">Canción</h3>
+        <span id="edSub">Autor</span>
+      </div>
+      <button class="icon-btn" title="Modo Noche" onclick="toggleNightMode()">🌙</button>
+    </div>
+
+    <div class="sheet-scroll" id="sheetScroll">
+      <div class="sheet-wrapper" id="sheetWrapper">
+        <canvas id="baseCanvas"></canvas>
+        <canvas id="drawCanvas"></canvas>
+        <div id="overlayLayer"></div>
+      </div>
+    </div>
+
+    <div class="editor-bottom">
+      <div id="colorDots" class="color-dots"></div>
+
+      <div class="tool-row">
+        <button class="tool-btn active" data-tool="read" onclick="setTool('read')">👆 Leer</button>
+        <button class="tool-btn" data-tool="highlighter" onclick="setTool('highlighter')">🖍️ Subrayar</button>
+        <button class="tool-btn" data-tool="pen" onclick="setTool('pen')">✏️ Escribir</button>
+        <button class="tool-btn" data-tool="cut" onclick="setTool('cut')">✂️ Copiar parte</button>
+        <button class="tool-btn" data-tool="paste" id="pasteToolBtn" style="display:none;" onclick="setTool('paste')">📋 Pegar aquí</button>
+        <button class="tool-btn" data-tool="text" onclick="setTool('text')">🔤 Nota</button>
+        <button class="tool-btn" onclick="undoLast()">↩️ Deshacer</button>
+      </div>
+
+      <div class="stage-nav">
+        <div id="pdfPageControls" style="display:flex; align-items:center; gap:6px;">
+          <button class="btn btn-outline btn-sm" onclick="changePage(-1)">◀ Pág</button>
+          <span id="pageIndicator" style="font-size:0.8rem; font-weight:700;">1 / 1</span>
+          <button class="btn btn-outline btn-sm" onclick="changePage(1)">Pág ▶</button>
+        </div>
+        <div id="setlistNavControls" style="display:none; align-items:center; gap:6px;">
+          <button class="btn btn-soft btn-sm" onclick="navSetlistSong(-1)">⏮ Ant.</button>
+          <span id="setlistPosIndicator" style="font-size:0.8rem; font-weight:700;">1/1</span>
+          <button class="btn btn-primary btn-sm" onclick="navSetlistSong(1)">Sig. ⏭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // 1. BASE DE DATOS LOCAL (IndexedDB)
+    const DB_NAME = 'BeatriceDB_v1';
+    let db;
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('songs')) d.createObjectStore('songs', { keyPath: 'id' });
+          if (!d.objectStoreNames.contains('setlists')) d.createObjectStore('setlists', { keyPath: 'id' });
+        };
+        req.onsuccess = (e) => { db = e.target.result; resolve(); };
+        req.onerror = (e) => reject(e);
+      });
+    }
+
+    function dbGetAll(store) {
+      return new Promise((res) => {
+        const tx = db.transaction(store, 'readonly');
+        const req = tx.objectStore(store).getAll();
+        req.onsuccess = () => res(req.result || []);
+      });
+    }
+
+    function dbPut(store, item) {
+      return new Promise((res) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).put(item);
+        tx.oncomplete = () => res();
+      });
+    }
+
+    function dbDelete(store, id) {
+      return new Promise((res) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).delete(id);
+        tx.oncomplete = () => res();
+      });
+    }
+
+    // 2. PANTALLA SIEMPRE ENCENDIDA (WAKE LOCK)
+    let wakeLock = null;
+
+    async function requestWakeLock() {
+      const badge = document.getElementById('wakeBadge');
+      if ('wakeLock' in navigator) {
+        try {
+          wakeLock = await navigator.wakeLock.request('screen');
+          badge.classList.remove('inactive');
+          badge.textContent = '☀️ Pantalla siempre activa';
+          wakeLock.addEventListener('release', () => {
+            badge.classList.add('inactive');
+            badge.textContent = '🌙 Pantalla normal';
+          });
+        } catch (err) {
+          badge.classList.add('inactive');
+          badge.textContent = '☀️ Modo activo';
+        }
+      }
+    }
+
+    async function releaseWakeLock() {
+      if (wakeLock) {
+        try { await wakeLock.release(); } catch(e) {}
+        wakeLock = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && document.getElementById('editorView').classList.contains('active')) {
+        requestWakeLock();
+      }
+    });
+
+    // 3. ESTADO GLOBAL Y NAVEGACIÓN
+    let songs = [];
+    let setlists = [];
+    let editingSongId = null;
+    let activeSetlistId = null;
+    let activeStageQueue = null;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      if (tab === 'songs') {
+        document.getElementById('songsView').classList.add('active');
+        document.getElementById('navSongs').classList.add('active');
+      } else if (tab === 'setlists') {
+        document.getElementById('setlistsView').classList.add('active');
+        document.getElementById('navSetlists').classList.add('active');
+      } else if (tab === 'setlistDetail') {
+        document.getElementById('setlistDetailView').classList.add('active');
+        document.getElementById('navSetlists').classList.add('active');
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function cloudInfo(provider) {
+      alert(`Para importar desde ${provider} en tu móvil Android:\n\nAl pulsar "Seleccionar archivo" arriba, elige "${provider}" en el selector nativo de Android si tienes la app instalada, y se cargará al instante.`);
+    }
+
+    // 4. GESTIÓN DE CANCIONES
+    async function refreshData() {
+      songs = (await dbGetAll('songs')).sort((a,b) => b.createdAt - a.createdAt);
+      setlists = (await dbGetAll('setlists')).sort((a,b) => b.createdAt - a.createdAt);
+      renderSongs();
+      renderSetlists();
+      if (activeSetlistId) renderSetlistDetail();
+    }
+
+    function renderSongs() {
+      const q = document.getElementById('songSearch').value.toLowerCase();
+      const filtered = songs.filter(s =>
+        s.title.toLowerCase().includes(q) || (s.author || '').toLowerCase().includes(q)
+      );
+      const list = document.getElementById('songsList');
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="empty-state"><h3>Tu repertorio está vacío</h3><p>Pulsa "+ Nueva Canción" para cargar un PDF o foto.</p></div>`;
+        return;
+      }
+      list.innerHTML = filtered.map(s => `
+        <div class="card">
+          <div class="card-info" onclick="openSongEditor('${s.id}')">
+            <div class="card-title serif">${escapeHtml(s.title)}</div>
+            <div class="card-sub">
+              <span>${escapeHtml(s.author || 'Sin autor')}</span>
+              <span class="badge-type">${s.fileType === 'pdf' ? 'PDF' : 'FOTO'}</span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button class="icon-btn" title="Editar detalles" onclick="openEditSongModal('${s.id}')">✏️</button>
+            <button class="icon-btn" title="Eliminar" onclick="deleteSong('${s.id}')">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('songSearch').addEventListener('input', renderSongs);
+
+    function openAddSongModal() {
+      editingSongId = null;
+      document.getElementById('songModalTitle').textContent = 'Nueva Canción';
+      document.getElementById('songTitleInput').value = '';
+      document.getElementById('songAuthorInput').value = '';
+      document.getElementById('songFileInput').value = '';
+      document.getElementById('fileGroup').style.display = 'block';
+      document.getElementById('songModal').classList.add('open');
+    }
+
+    function openEditSongModal(id) {
+      const s = songs.find(x => x.id === id);
+      if (!s) return;
+      editingSongId = id;
+      document.getElementById('songModalTitle').textContent = 'Editar Detalles';
+      document.getElementById('songTitleInput').value = s.title;
+      document.getElementById('songAuthorInput').value = s.author || '';
+      document.getElementById('fileGroup').style.display = 'none';
+      document.getElementById('songModal').classList.add('open');
+    }
+
+    async function saveSong() {
+      const title = document.getElementById('songTitleInput').value.trim();
+      const author = document.getElementById('songAuthorInput').value.trim();
+      if (!title) return alert('Por favor, escribe el nombre de la canción.');
+
+      if (editingSongId) {
+        const s = songs.find(x => x.id === editingSongId);
+        s.title = title;
+        s.author = author;
+        await dbPut('songs', s);
+      } else {
+        const fileInput = document.getElementById('songFileInput');
+        const file = fileInput.files[0];
+        if (!file) return alert('Selecciona un PDF o una foto.');
+        const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+        const buffer = await file.arrayBuffer();
+        const newSong = {
+          id: 'song_' + Date.now(),
+          title,
+          author,
+          fileType: isPdf ? 'pdf' : 'image',
+          mimeType: file.type,
+          fileData: buffer,
+          annotationsJson: { version: 1, pages: {} },
+          createdAt: Date.now()
+        };
+        await dbPut('songs', newSong);
+      }
+      closeModal('songModal');
+      await refreshData();
+      showToast('Canción guardada ✨');
+    }
+
+    async function deleteSong(id) {
+      if (!confirm('¿Eliminar esta canción y sus anotaciones?')) return;
+      await dbDelete('songs', id);
+      for (const sl of setlists) {
+        if (sl.songIds.includes(id)) {
+          sl.songIds = sl.songIds.filter(sid => sid !== id);
+          await dbPut('setlists', sl);
+        }
+      }
+      await refreshData();
+    }
+
+    // 5. GESTIÓN DE SETLISTS
+    function openAddSetlistModal() {
+      document.getElementById('setlistNameInput').value = '';
+      document.getElementById('setlistModal').classList.add('open');
+    }
+
+    async function saveSetlist() {
+      const name = document.getElementById('setlistNameInput').value.trim();
+      if (!name) return alert('Escribe un nombre para el setlist.');
+      await dbPut('setlists', {
+        id: 'sl_' + Date.now(),
+        name,
+        songIds: [],
+        createdAt: Date.now()
+      });
+      closeModal('setlistModal');
+      await refreshData();
+    }
+
+    function renderSetlists() {
+      const list = document.getElementById('setlistsList');
+      if (setlists.length === 0) {
+        list.innerHTML = `<div class="empty-state"><h3>Sin setlists aún</h3><p>Crea tu primer repertorio para organizarlo a tu gusto.</p></div>`;
+        return;
+      }
+      list.innerHTML = setlists.map(sl => `
+        <div class="card">
+          <div class="card-info" onclick="openSetlistDetail('${sl.id}')">
+            <div class="card-title serif">${escapeHtml(sl.name)}</div>
+            <div class="card-sub">${sl.songIds.length} canciones</div>
+          </div>
+          <div class="card-actions">
+            <button class="icon-btn" onclick="deleteSetlist('${sl.id}')">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function deleteSetlist(id) {
+      if (!confirm('¿Eliminar este setlist? (Tus canciones no se borrarán)')) return;
+      await dbDelete('setlists', id);
+      await refreshData();
+    }
+
+    function openSetlistDetail(id) {
+      activeSetlistId = id;
+      renderSetlistDetail();
+      switchTab('setlistDetail');
+    }
+
+    function renderSetlistDetail() {
+      const sl = setlists.find(x => x.id === activeSetlistId);
+      if (!sl) return;
+      document.getElementById('setlistDetailTitle').textContent = sl.name;
+      const container = document.getElementById('setlistSongsContainer');
+      if (sl.songIds.length === 0) {
+        container.innerHTML = `<div class="empty-state"><p>Añade canciones desde tu biblioteca para empezar.</p></div>`;
+        return;
+      }
+      container.innerHTML = sl.songIds.map((sid, idx) => {
+        const s = songs.find(x => x.id === sid);
+        if (!s) return '';
+        return `
+          <div class="card">
+            <div style="font-weight:800; color:var(--emerald); width:22px;">${idx + 1}.</div>
+            <div class="card-info" onclick="startSetlistAt(${idx})">
+              <div class="card-title serif">${escapeHtml(s.title)}</div>
+              <div class="card-sub">${escapeHtml(s.author || '')}</div>
+            </div>
+            <div class="card-actions">
+              <button class="icon-btn" onclick="moveSetlistSong(${idx}, -1)">▲</button>
+              <button class="icon-btn" onclick="moveSetlistSong(${idx}, 1)">▼</button>
+              <button class="icon-btn" onclick="removeFromSetlist(${idx})">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function moveSetlistSong(idx, dir) {
+      const sl = setlists.find(x => x.id === activeSetlistId);
+      const target = idx + dir;
+      if (target < 0 || target >= sl.songIds.length) return;
+      const tmp = sl.songIds[idx];
+      sl.songIds[idx] = sl.songIds[target];
+      sl.songIds[target] = tmp;
+      await dbPut('setlists', sl);
+      renderSetlistDetail();
+    }
+
+    async function removeFromSetlist(idx) {
+      const sl = setlists.find(x => x.id === activeSetlistId);
+      sl.songIds.splice(idx, 1);
+      await dbPut('setlists', sl);
+      renderSetlistDetail();
+    }
+
+    function openPickSongsModal() {
+      const sl = setlists.find(x => x.id === activeSetlistId);
+      const list = document.getElementById('pickSongsList');
+      if (songs.length === 0) {
+        list.innerHTML = `<p style="color:var(--text-muted);">Primero añade canciones en la pestaña Canciones.</p>`;
+      } else {
+        list.innerHTML = songs.map(s => {
+          const added = sl.songIds.includes(s.id);
+          return `
+            <div class="card" style="padding:10px 12px;">
+              <div class="card-info">
+                <div style="font-weight:700;">${escapeHtml(s.title)}</div>
+                <div style="font-size:0.8rem; color:var(--text-muted);">${escapeHtml(s.author || '')}</div>
+              </div>
+              <button class="btn btn-sm ${added ? 'btn-soft' : 'btn-primary'}" onclick="toggleSongInSetlist('${s.id}')">
+                ${added ? 'Añadida ✓' : '+ Añadir'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+      document.getElementById('pickSongsModal').classList.add('open');
+    }
+
+    async function toggleSongInSetlist(songId) {
+      const sl = setlists.find(x => x.id === activeSetlistId);
+      if (sl.songIds.includes(songId)) {
+        sl.songIds = sl.songIds.filter(x => x !== songId);
+      } else {
+        sl.songIds.push(songId);
+      }
+      await dbPut('setlists', sl);
+      openPickSongsModal();
+      renderSetlistDetail();
+    }
+
+    function startSetlistStage() {
+      startSetlistAt(0);
+    }
+
+    function startSetlistAt(index) {
+      const sl = setlists.find(x => x.id === activeSetlistId);
+      if (!sl || sl.songIds.length === 0) return alert('Este setlist no tiene canciones.');
+      activeStageQueue = { setlistId: sl.id, index };
+      openSongEditor(sl.songIds[index], true);
+    }
+
+    function navSetlistSong(dir) {
+      if (!activeStageQueue) return;
+      const sl = setlists.find(x => x.id === activeStageQueue.setlistId);
+      const next = activeStageQueue.index + dir;
+      if (next < 0 || next >= sl.songIds.length) return;
+      activeStageQueue.index = next;
+      openSongEditor(sl.songIds[next], true);
+    }
+
+    // 6. VISOR Y ANOTACIONES EN JSON LIGERO
+    let currentSong = null;
+    let pdfDoc = null;
+    let currentPage = 1;
+    let totalPages = 1;
+
+    let currentTool = 'read';
+    let penColor = '#2D2624';
+    let hlColor = 'rgba(52, 211, 153, 0.38)';
+    let isDrawing = false;
+    let activeStroke = null;
+    let cutStart = null;
+    let cutCurrent = null;
+    let copiedSnippet = null;
+
+    const baseCanvas = document.getElementById('baseCanvas');
+    const drawCanvas = document.getElementById('drawCanvas');
+    const overlayLayer = document.getElementById('overlayLayer');
+    const baseCtx = baseCanvas.getContext('2d');
+    const drawCtx = drawCanvas.getContext('2d');
+
+    async function openSongEditor(songId, fromSetlist = false) {
+      if (!fromSetlist) activeStageQueue = null;
+      currentSong = songs.find(x => x.id === songId);
+      if (!currentSong) return;
+
+      document.getElementById('edTitle').textContent = currentSong.title;
+      document.getElementById('edSub').textContent = currentSong.author || '';
+      document.getElementById('editorView').classList.add('active');
+
+      requestWakeLock();
+
+      const slCtrl = document.getElementById('setlistNavControls');
+      if (activeStageQueue) {
+        const sl = setlists.find(x => x.id === activeStageQueue.setlistId);
+        slCtrl.style.display = 'flex';
+        document.getElementById('setlistPosIndicator').textContent = `${activeStageQueue.index + 1}/${sl.songIds.length}`;
+      } else {
+        slCtrl.style.display = 'none';
+      }
+
+      currentPage = 1;
+      pdfDoc = null;
+
+      if (currentSong.fileType === 'pdf') {
+        const dataCopy = currentSong.fileData.slice(0);
+        pdfDoc = await pdfjsLib.getDocument({ data: dataCopy }).promise;
+        totalPages = pdfDoc.numPages;
+        document.getElementById('pdfPageControls').style.display = 'flex';
+      } else {
+        totalPages = 1;
+        document.getElementById('pdfPageControls').style.display = 'none';
+      }
+
+      setTool('read');
+      await renderCurrentPage();
+    }
+
+    async function closeEditor() {
+      document.getElementById('editorView').classList.remove('active');
+      await releaseWakeLock();
+    }
+
+    function toggleNightMode() {
+      document.getElementById('editorView').classList.toggle('night-mode');
+    }
+
+    async function changePage(dir) {
+      const next = currentPage + dir;
+      if (next < 1 || next > totalPages) return;
+      currentPage = next;
+      await renderCurrentPage();
+    }
+
+    async function renderCurrentPage() {
+      document.getElementById('pageIndicator').textContent = `${currentPage} / ${totalPages}`;
+
+      if (currentSong.fileType === 'pdf' && pdfDoc) {
+        const page = await pdfDoc.getPage(currentPage);
+        const viewport = page.getViewport({ scale: 1.8 });
+        baseCanvas.width = viewport.width;
+        baseCanvas.height = viewport.height;
+        drawCanvas.width = viewport.width;
+        drawCanvas.height = viewport.height;
+        await page.render({ canvasContext: baseCtx, viewport }).promise;
+      } else {
+        const blob = new Blob([currentSong.fileData], { type: currentSong.mimeType || 'image/jpeg' });
+        const url = URL.createObjectURL(blob);
+        await new Promise((res) => {
+          const img = new Image();
+          img.onload = () => {
+            baseCanvas.width = img.width;
+            baseCanvas.height = img.height;
+            drawCanvas.width = img.width;
+            drawCanvas.height = img.height;
+            baseCtx.drawImage(img, 0, 0);
+            URL.revokeObjectURL(url);
+            res();
+          };
+          img.src = url;
+        });
+      }
+
+      redrawAnnotations();
+    }
+
+    function getPageAnnotations() {
+      const pKey = String(currentPage);
+      if (!currentSong.annotationsJson.pages[pKey]) {
+        currentSong.annotationsJson.pages[pKey] = { strokes: [], texts: [], snippets: [] };
+      }
+      return currentSong.annotationsJson.pages[pKey];
+    }
+
+    async function persistAnnotations() {
+      await dbPut('songs', currentSong);
+    }
+
+    function redrawAnnotations() {
+      const ann = getPageAnnotations();
+      drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+
+      for (const st of ann.strokes) {
+        if (st.points.length < 2) continue;
+        drawCtx.save();
+        drawCtx.lineCap = 'round';
+        drawCtx.lineJoin = 'round';
+        drawCtx.strokeStyle = st.color;
+        drawCtx.lineWidth = st.width * drawCanvas.width;
+        drawCtx.beginPath();
+        drawCtx.moveTo(st.points[0][0] * drawCanvas.width, st.points[0][1] * drawCanvas.height);
+        for (let i = 1; i < st.points.length; i++) {
+          drawCtx.lineTo(st.points[i][0] * drawCanvas.width, st.points[i][1] * drawCanvas.height);
+        }
+        drawCtx.stroke();
+        drawCtx.restore();
+      }
+
+      if (cutStart && cutCurrent) {
+        const x = Math.min(cutStart.x, cutCurrent.x) * drawCanvas.width;
+        const y = Math.min(cutStart.y, cutCurrent.y) * drawCanvas.height;
+        const w = Math.abs(cutCurrent.x - cutStart.x) * drawCanvas.width;
+        const h = Math.abs(cutCurrent.y - cutStart.y) * drawCanvas.height;
+        drawCtx.save();
+        drawCtx.strokeStyle = '#059669';
+        drawCtx.lineWidth = 3;
+        drawCtx.setLineDash([8, 6]);
+        drawCtx.fillStyle = 'rgba(16, 185, 129, 0.15)';
+        drawCtx.fillRect(x, y, w, h);
+        drawCtx.strokeRect(x, y, w, h);
+        drawCtx.restore();
+      }
+
+      overlayLayer.innerHTML = '';
+
+      ann.snippets.forEach((sn, idx) => {
+        const el = document.createElement('div');
+        el.className = 'pasted-snippet';
+        el.style.left = (sn.x * 100) + '%';
+        el.style.top = (sn.y * 100) + '%';
+        el.style.width = (sn.w * 100) + '%';
+        el.style.height = (sn.h * 100) + '%';
+        el.innerHTML = `<img src="${sn.dataUrl}" /><button class="item-del-btn" onclick="deleteSnippet(${idx})">✕</button>`;
+        makeDraggable(el, sn);
+        overlayLayer.appendChild(el);
+      });
+
+      ann.texts.forEach((tx, idx) => {
+        const el = document.createElement('div');
+        el.className = 'text-note';
+        el.style.left = (tx.x * 100) + '%';
+        el.style.top = (tx.y * 100) + '%';
+        el.textContent = tx.text;
+        const del = document.createElement('button');
+        del.className = 'item-del-btn';
+        del.textContent = '✕';
+        del.onclick = (e) => { e.stopPropagation(); deleteTextNote(idx); };
+        el.appendChild(del);
+        makeDraggable(el, tx);
+        overlayLayer.appendChild(el);
+      });
+    }
+
+    function makeDraggable(el, modelObj) {
+      let startX, startY, origX, origY;
+      el.addEventListener('pointerdown', (e) => {
+        if (e.target.classList.contains('item-del-btn')) return;
+        e.stopPropagation();
+        el.setPointerCapture(e.pointerId);
+        const rect = overlayLayer.getBoundingClientRect();
+        startX = e.clientX;
+        startY = e.clientY;
+        origX = modelObj.x;
+        origY = modelObj.y;
+
+        const onMove = (ev) => {
+          const dx = (ev.clientX - startX) / rect.width;
+          const dy = (ev.clientY - startY) / rect.height;
+          modelObj.x = Math.max(0, Math.min(0.95, origX + dx));
+          modelObj.y = Math.max(0, Math.min(0.95, origY + dy));
+          el.style.left = (modelObj.x * 100) + '%';
+          el.style.top = (modelObj.y * 100) + '%';
+        };
+        const onUp = () => {
+          el.removeEventListener('pointermove', onMove);
+          el.removeEventListener('pointerup', onUp);
+          persistAnnotations();
+        };
+        el.addEventListener('pointermove', onMove);
+        el.addEventListener('pointerup', onUp);
+      });
+    }
+
+    async function deleteSnippet(idx) {
+      getPageAnnotations().snippets.splice(idx, 1);
+      await persistAnnotations();
+      redrawAnnotations();
+    }
+
+    async function deleteTextNote(idx) {
+      getPageAnnotations().texts.splice(idx, 1);
+      await persistAnnotations();
+      redrawAnnotations();
+    }
+
+    // 7. HERRAMIENTAS DE DIBUJO Y CORTAR/PEGAR
+    function setTool(tool) {
+      currentTool = tool;
+      document.querySelectorAll('.tool-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tool === tool);
+      });
+
+      const wrapper = document.getElementById('sheetWrapper');
+      if (tool === 'read') {
+        drawCanvas.style.touchAction = 'pan-y pinch-zoom';
+        wrapper.classList.remove('editor-drawing');
+      } else {
+        drawCanvas.style.touchAction = 'none';
+        wrapper.classList.add('editor-drawing');
+      }
+
+      const dots = document.getElementById('colorDots');
+      if (tool === 'highlighter') {
+        dots.classList.add('visible');
+        const cols = ['rgba(52, 211, 153, 0.38)', 'rgba(253, 224, 71, 0.42)', 'rgba(244, 114, 182, 0.35)'];
+        dots.innerHTML = cols.map(c => `<div class="color-dot ${hlColor===c?'selected':''}" style="background:${c}" onclick="pickColor('${c}', true)"></div>`).join('');
+      } else if (tool === 'pen') {
+        dots.classList.add('visible');
+        const cols = ['#2D2624', '#059669', '#BE185D'];
+        dots.innerHTML = cols.map(c => `<div class="color-dot ${penColor===c?'selected':''}" style="background:${c}" onclick="pickColor('${c}', false)"></div>`).join('');
+      } else {
+        dots.classList.remove('visible');
+      }
+    }
+
+    function pickColor(c, isHl) {
+      if (isHl) hlColor = c; else penColor = c;
+      setTool(currentTool);
+    }
+
+    function getNormPos(e) {
+      const rect = drawCanvas.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+        y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+      };
+    }
+
+    drawCanvas.addEventListener('pointerdown', async (e) => {
+      if (currentTool === 'read') return;
+      const pos = getNormPos(e);
+
+      if (currentTool === 'text') {
+        const txt = prompt('Escribe tu nota o indicación:');
+        if (txt && txt.trim()) {
+          getPageAnnotations().texts.push({ x: pos.x, y: pos.y, text: txt.trim() });
+          await persistAnnotations();
+          setTool('read');
+          redrawAnnotations();
+        }
+        return;
+      }
+
+      if (currentTool === 'paste' && copiedSnippet) {
+        const x = Math.max(0, Math.min(1 - copiedSnippet.normW, pos.x - copiedSnippet.normW / 2));
+        const y = Math.max(0, Math.min(1 - copiedSnippet.normH, pos.y - copiedSnippet.normH / 2));
+        getPageAnnotations().snippets.push({
+          x, y, w: copiedSnippet.normW, h: copiedSnippet.normH, dataUrl: copiedSnippet.dataUrl
+        });
+        await persistAnnotations();
+        setTool('read');
+        redrawAnnotations();
+        showToast('Parte pegada ✨ Puedes arrastrarla');
+        return;
+      }
+
+      isDrawing = true;
+      drawCanvas.setPointerCapture(e.pointerId);
+
+      if (currentTool === 'cut') {
+        cutStart = pos;
+        cutCurrent = pos;
+        redrawAnnotations();
+      } else if (currentTool === 'pen' || currentTool === 'highlighter') {
+        activeStroke = {
+          tool: currentTool,
+          color: currentTool === 'highlighter' ? hlColor : penColor,
+          width: currentTool === 'highlighter' ? 0.032 : 0.0045,
+          points: [[pos.x, pos.y]]
+        };
+        getPageAnnotations().strokes.push(activeStroke);
+      }
+    });
+
+    drawCanvas.addEventListener('pointermove', (e) => {
+      if (!isDrawing) return;
+      const pos = getNormPos(e);
+      if (currentTool === 'cut') {
+        cutCurrent = pos;
+        redrawAnnotations();
+      } else if (activeStroke) {
+        activeStroke.points.push([pos.x, pos.y]);
+        redrawAnnotations();
+      }
+    });
+
+    drawCanvas.addEventListener('pointerup', async () => {
+      if (!isDrawing) return;
+      isDrawing = false;
+
+      if (currentTool === 'cut' && cutStart && cutCurrent) {
+        const nx = Math.min(cutStart.x, cutCurrent.x);
+        const ny = Math.min(cutStart.y, cutCurrent.y);
+        const nw = Math.abs(cutCurrent.x - cutStart.x);
+        const nh = Math.abs(cutCurrent.y - cutStart.y);
+        cutStart = null; cutCurrent = null;
+
+        if (nw > 0.03 && nh > 0.02) {
+          const sx = nx * baseCanvas.width;
+          const sy = ny * baseCanvas.height;
+          const sw = nw * baseCanvas.width;
+          const sh = nh * baseCanvas.height;
+          const tmp = document.createElement('canvas');
+          tmp.width = sw; tmp.height = sh;
+          tmp.getContext('2d').drawImage(baseCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+          copiedSnippet = { dataUrl: tmp.toDataURL('image/png'), normW: nw, normH: nh };
+          document.getElementById('pasteToolBtn').style.display = 'inline-flex';
+          setTool('paste');
+          showToast('✂️ Parte copiada. Toca donde quieras pegarla');
+        }
+        redrawAnnotations();
+      } else if (activeStroke) {
+        activeStroke = null;
+        await persistAnnotations();
+      }
+    });
+
+    async function undoLast() {
+      const ann = getPageAnnotations();
+      if (ann.strokes.length > 0) {
+        ann.strokes.pop();
+        await persistAnnotations();
+        redrawAnnotations();
+      } else {
+        showToast('Usa la ✕ roja para borrar notas o recortes');
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    // Iniciar app y Service Worker
+    initDB().then(refreshData);
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
