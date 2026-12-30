@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="512" height="512">
+  <defs>
+    <!-- Fondo nacarado crema-rosa suave -->
+    <linearGradient id="bgPearl" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDFB" />
+      <stop offset="55%" stop-color="#FDF2F6" />
+      <stop offset="100%" stop-color="#F6DFE8" />
+    </linearGradient>
+
+    <!-- Borde sutil oro rosado / champán -->
+    <linearGradient id="champagneRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="50%" stop-color="#F3D5DE" />
+      <stop offset="100%" stop-color="#E5B9C8" />
+    </linearGradient>
+
+    <!-- Aura luminosa detrás de la nota -->
+    <radialGradient id="softGlow" cx="52%" cy="55%" r="45%">
+      <stop offset="0%" stop-color="#A7F3D0" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#FDF2F6" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Degradado 3D para el corazón esmeralda -->
+    <radialGradient id="heart3D" cx="35%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#6EE7B7" />
+      <stop offset="30%" stop-color="#10B981" />
+      <stop offset="70%" stop-color="#047857" />
+      <stop offset="100%" stop-color="#022C22" />
+    </radialGradient>
+
+    <!-- Degradado cilíndrico 3D para la plica -->
+    <linearGradient id="stem3D" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#065F46" />
+      <stop offset="35%" stop-color="#34D399" />
+      <stop offset="75%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#022C22" />
+    </linearGradient>
+
+    <!-- Degradado 3D para el corchete izquierdo -->
+    <linearGradient id="flag3D" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="45%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#022C22" />
+    </linearGradient>
+
+    <!-- Brillo cristalino superior -->
+    <linearGradient id="gloss" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#A7F3D0" stop-opacity="0.05" />
+    </linearGradient>
+
+    <!-- Sombra suave proyectada sobre el fondo -->
+    <filter id="drop3D" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="2" dy="5" stdDeviation="4.5" flood-color="#064E3B" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- Base estilo icono iOS/Android 3D -->
+  <rect x="2" y="2" width="116" height="116" rx="28" fill="url(#bgPearl)" stroke="url(#champagneRim)" stroke-width="2.5"/>
+  <!-- Brillo superior de cristal en el fondo -->
+  <path d="M 28 5 L 92 5 C 106 5, 114 13, 114 27 L 114 36 C 90 22, 35 22, 6 36 L 6 27 C 6 13, 14 5, 28 5 Z" fill="#FFFFFF" opacity="0.45"/>
+
+  <!-- Resplandor suave -->
+  <circle cx="60" cy="62" r="46" fill="url(#softGlow)"/>
+
+  <!-- Destellos sutiles dorados/champán -->
+  <path d="M 92 26 L 93.8 31 L 98.8 32.8 L 93.8 34.6 L 92 39.6 L 90.2 34.6 L 85.2 32.8 L 90.2 31 Z" fill="#F59E0B" opacity="0.55"/>
+  <path d="M 25 82 L 26.3 85.5 L 29.8 86.8 L 26.3 88.1 L 25 91.6 L 23.7 88.1 L 20.2 86.8 L 23.7 85.5 Z" fill="#10B981" opacity="0.45"/>
+
+  <!-- NOTA MUSICAL 3D -->
+  <g filter="url(#drop3D)">
+    <!-- Capa de grosor/extrusión 3D trasera (da volumen real) -->
+    <g transform="translate(1.5, 2.8)" fill="#022C22" opacity="0.85">
+      <path d="M 58 20 C 48 24, 33 29, 26 42 C 21 50, 23 58, 29 60 C 31 61, 33 59, 32 56 C 30 50, 34 42, 43 38 C 49 35, 55 34, 59 34 Z" />
+      <rect x="57" y="20" width="7.2" height="56" rx="3.6" />
+      <path d="M 76 67 C 81 58, 95 60, 95 72 C 95 84, 83 91, 76 97 C 69 91, 58 84, 58 72 C 58 60, 71 58, 76 67 Z" />
+    </g>
+
+    <!-- Corchete hacia la IZQUIERDA (volumen principal) -->
+    <path d="M 58 20 C 48 24, 33 29, 26 42 C 21 50, 23 58, 29 60 C 31 61, 33 59, 32 56 C 30 50, 34 42, 43 38 C 49 35, 55 34, 59 34 Z" fill="url(#flag3D)"/>
+
+    <!-- Plica vertical cilíndrica -->
+    <rect x="57" y="20" width="7.2" height="56" rx="3.6" fill="url(#stem3D)"/>
+
+    <!-- Cabeza de CORAZÓN a la DERECHA (joya esmeralda) -->
+    <path d="M 76 67 C 81 58, 95 60, 95 72 C 95 84, 83 91, 76 97 C 69 91, 58 84, 58 72 C 58 60, 71 58, 76 67 Z" fill="url(#heart3D)"/>
+
+    <!-- REFLEJOS 3D Y BRILLO DE CRISTAL -->
+    <!-- Brillo en el lóbulo izquierdo del corazón -->
+    <path d="M 61.5 70 C 61.5 63.5, 67.5 61.5, 72 64.5 C 68.5 64, 64.5 66.5, 63 72 Z" fill="url(#gloss)"/>
+    <!-- Brillo en el lóbulo derecho del corazón -->
+    <path d="M 79.5 64.5 C 83.5 62, 89.5 63.5, 91.5 69 C 88.5 65.5, 84 64.5, 79.5 64.5 Z" fill="url(#gloss)" opacity="0.85"/>
+    <!-- Puntito especular de joya -->
+    <ellipse cx="66.5" cy="65.5" rx="2.4" ry="1.4" transform="rotate(-25 66.5 65.5)" fill="#FFFFFF" opacity="0.85"/>
+    <!-- Luz reflejada en el borde inferior derecho del corazón -->
+    <path d="M 88 81 C 85 87, 80 91, 76 94" fill="none" stroke="#6EE7B7" stroke-width="1.3" stroke-linecap="round" opacity="0.45"/>
+
+    <!-- Brillo vertical en la plica -->
+    <rect x="59" y="23" width="1.8" height="44" rx="0.9" fill="url(#gloss)" opacity="0.75"/>
+
+    <!-- Brillo sedoso en la cresta del corchete izquierdo -->
+    <path d="M 55 22.5 C 46 26, 35 31.5, 29 41.5 C 27 45, 26.5 48, 26.8 50.5 C 28 45, 33 36, 44 31 C 49 28.5, 53 27, 57 25.5 Z" fill="url(#gloss)" opacity="0.75"/>
+  </g>
+</svg>
