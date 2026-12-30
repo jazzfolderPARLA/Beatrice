@@ -27,11 +27,12 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Preparar app web y PDF offline
+      - name: Preparar archivos web y librerías offline
         run: |
           mkdir -p www
           cp index.html www/index.html
-          cp icon.svg www/icon.svg
+          [ -f icon.png ] && cp icon.png www/icon.png || true
+          [ -f icon.svg ] && cp icon.svg www/icon.svg || true
           [ -f manifest.json ] && cp manifest.json www/manifest.json || true
           [ -f sw.js ] && cp sw.js www/sw.js || true
           [ -f splash.png ] && cp splash.png www/splash.png || true
@@ -40,39 +41,80 @@ jobs:
           [ -f splash.webp ] && cp splash.webp www/splash.webp || true
           curl -sL https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js -o www/pdf.min.js
           curl -sL https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js -o www/pdf.worker.min.js
+          curl -sL https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js -o www/jspdf.umd.min.js
           sed -i 's|https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js|./pdf.min.js|g' www/index.html
           sed -i 's|https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js|./pdf.worker.min.js|g' www/index.html
+          sed -i 's|https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js|./jspdf.umd.min.js|g' www/index.html
 
-      - name: Instalar Capacitor Android
+      - name: Instalar Capacitor 7 y Plugins Android
         run: |
           npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/browser@7 @capacitor/app@7 @capacitor/filesystem@7 @capacitor/share@7
           npm install --save-dev @capacitor/assets
           npx cap init "Beatrice" "com.beatrice.app" --web-dir www
+          node -e "const fs=require('fs'); const c=JSON.parse(fs.readFileSync('capacitor.config.json')); c.plugins={CapacitorHttp:{enabled:true}}; fs.writeFileSync('capacitor.config.json', JSON.stringify(c,null,2));"
           npx cap add android
 
-      - name: Convertir icono 3D SVG a iconos de Android
+      - name: Configurar retorno OAuth en AndroidManifest
+        run: |
+          python3 -c "
+          p = 'android/app/src/main/AndroidManifest.xml'
+          txt = open(p).read()
+          flt = '<intent-filter><action android:name=\"android.intent.action.VIEW\"/><category android:name=\"android.intent.category.DEFAULT\"/><category android:name=\"android.intent.category.BROWSABLE\"/><data android:scheme=\"com.beatrice.app\"/></intent-filter>'
+          txt = txt.replace('</activity>', flt + '\n        </activity>', 1)
+          open(p, 'w').write(txt)
+          "
+
+      - name: Preparar icono sin bordes negros para Android
         run: |
           sudo apt-get update
-          sudo apt-get install -y librsvg2-bin
+          sudo apt-get install -y librsvg2-bin python3-pil
           mkdir -p assets
-          rsvg-convert -w 1024 -h 1024 icon.svg -o assets/icon-only.png
-          npx capacitor-assets generate --android --iconBackgroundColor '#FDF2F6' --splashBackgroundColor '#FAF8F5'
+          python3 -c "
+          import os
+          from PIL import Image
+          if os.path.exists('icon.png'):
+              im = Image.open('icon.png').convert('RGBA')
+              w, h = im.size
+              m = int(w * 0.045)
+              im = im.crop((m, m, w - m, h - m)).resize((1024, 1024), Image.LANCZOS)
+              im.save('assets/icon-only.png')
+              bg = Image.new('RGBA', (1024, 1024), (246, 220, 227, 255))
+              bg.save('assets/icon-background.png')
+          "
+          if [ ! -f assets/icon-only.png ] && [ -f icon.svg ]; then
+              rsvg-convert -w 1024 -h 1024 icon.svg -o assets/icon-only.png
+          fi
+          npx capacitor-assets generate --android --iconBackgroundColor '#F6DCE3' --splashBackgroundColor '#FAF6EE'
 
-      - name: Mantener pantalla encendida nativamente en Android
+      - name: Puente nativo para alternar Pantalla Fija / Normal
         run: |
           cat << 'EOF' > android/app/src/main/java/com/beatrice/app/MainActivity.java
           package com.beatrice.app;
 
           import android.os.Bundle;
           import android.view.WindowManager;
+          import android.webkit.JavascriptInterface;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  if (this.bridge != null && this.bridge.getWebView() != null) {
+                      this.bridge.getWebView().addJavascriptInterface(new Object() {
+                          @JavascriptInterface
+                          public void setKeepAwake(final boolean keep) {
+                              runOnUiThread(() -> {
+                                  if (keep) {
+                                      getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                                  } else {
+                                      getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                                  }
+                              });
+                          }
+                      }, "AndroidScreen");
+                  }
               }
           }
           EOF
@@ -85,11 +127,11 @@ jobs:
           ./gradlew assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk ../Beatrice.apk
 
-      - name: Publicar Beatrice.apk en Releases para descarga directa
+      - name: Publicar Beatrice.apk en Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "v1.0.${{ github.run_number }}" Beatrice.apk \
             --title "Beatrice v1.0.${{ github.run_number }}" \
-            --notes "Descarga directa de Beatrice para Android (con pantalla de bienvenida, icono 3D, PDFs offline y pantalla siempre activa)." \
+            --notes "Nueva interfaz moderna, icono nuevo, importación múltiple, Drive/Dropbox sin app, arrastrar para ordenar, pulsación larga con PDF y modo setlist limpio." \
             --latest
